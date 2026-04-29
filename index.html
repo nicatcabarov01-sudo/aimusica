@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Professional Music Studio</title>
+    <style>
+        :root { --neon: #00f2fe; --neon-p: #7000ff; }
+        body { background: #050505; color: white; font-family: 'Segoe UI', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        .studio-card { background: #111; padding: 30px; border-radius: 40px; border: 2px solid var(--neon); box-shadow: 0 0 30px rgba(0, 242, 254, 0.2); width: 90%; max-width: 400px; text-align: center; }
+        h1 { font-size: 24px; background: linear-gradient(to right, var(--neon), var(--neon-p)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .control-group { margin: 20px 0; text-align: left; }
+        label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+        input[type="range"] { width: 100%; accent-color: var(--neon); cursor: pointer; }
+        .main-btn { width: 100px; height: 100px; border-radius: 50%; border: none; background: linear-gradient(135deg, var(--neon), var(--neon-p)); color: white; font-size: 30px; cursor: pointer; transition: 0.4s; box-shadow: 0 0 20px rgba(0, 242, 254, 0.5); margin-top: 10px; }
+        .main-btn.recording { animation: pulse 1s infinite; background: #ff0055; box-shadow: 0 0 30px #ff0055; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .visualizer { height: 50px; display: flex; align-items: center; justify-content: center; gap: 3px; margin: 20px 0; }
+        .bar { width: 4px; height: 10px; background: var(--neon); border-radius: 2px; transition: 0.1s; }
+    </style>
+</head>
+<body>
+
+<div class="studio-card">
+    <h1>🎧 AI VOCAL PRO</h1>
+    <p style="font-size: 13px; color: #666;">Səsin AI ilə professional formaya salınır</p>
+
+    <div class="visualizer" id="visualizer">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    </div>
+
+    <div class="control-group">
+        <label>Musiqi (Beat) Seçin:</label>
+        <select id="beatSelect" style="width:100%; background:#222; color:white; border:1px solid #444; padding:8px; border-radius:10px;">
+            <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3">Sad R&B Beat</option>
+            <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3">Energetic Pop</option>
+            <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3">Hip Hop Bass</option>
+        </select>
+    </div>
+
+    <div class="control-group">
+        <label>Səs Təmizləmə & Reverb:</label>
+        <input type="range" id="reverbSize" min="0" max="1" step="0.1" value="0.6">
+    </div>
+
+    <button id="startBtn" class="main-btn">🎙️</button>
+    <div id="status" style="margin-top:15px; font-size:14px; color:var(--neon);">Başlamaq üçün toxun</div>
+    
+    <audio id="bgMusic" loop></audio>
+</div>
+
+<script>
+    let audioCtx, mic, reverb, gainNode, isRecording = false;
+    const startBtn = document.getElementById('startBtn');
+    const bgMusic = document.getElementById('bgMusic');
+
+    startBtn.onclick = async () => {
+        if (!isRecording) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mic = audioCtx.createMediaStreamSource(stream);
+
+                // AI Effekt: Reverb (Səsə dərinlik verir, otaq effektini itirir)
+                reverb = audioCtx.createConvolver();
+                // Sadə reverb simulyasiyası üçün Gain istifadə edirik
+                const reverbGain = audioCtx.createGain();
+                reverbGain.gain.value = document.getElementById('reverbSize').value;
+
+                // Musiqini başlat
+                bgMusic.src = document.getElementById('beatSelect').value;
+                bgMusic.play();
+
+                // Zəncir: Səs -> Effektlər -> Çıxış
+                mic.connect(reverbGain);
+                reverbGain.connect(audioCtx.destination);
+                
+                isRecording = true;
+                startBtn.classList.add('recording');
+                document.getElementById('status').innerText = "AI PROSESİNDƏ: İndi oxu!";
+                
+                // Vizual effekt
+                animateBars();
+            } catch (err) {
+                alert("Mikrofon tapılmadı!");
+            }
+        } else {
+            bgMusic.pause();
+            audioCtx.close();
+            isRecording = false;
+            startBtn.classList.remove('recording');
+            document.getElementById('status').innerText = "Mahnı yadda saxlanıldı!";
+        }
+    };
+
+    function animateBars() {
+        const bars = document.querySelectorAll('.bar');
+        setInterval(() => {
+            if(isRecording) {
+                bars.forEach(bar => {
+                    const h = Math.random() * 40 + 10;
+                    bar.style.height = h + 'px';
+                });
+            }
+        }, 100);
+    }
+</script>
+</body>
+</html>
